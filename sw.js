@@ -1,12 +1,14 @@
 // Voyacky: 一度開けば、通信なしでも起動できるようにするファイル（Service Worker）
-const CACHE = 'voyacky-v1';
+const CACHE = 'voyacky-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './logo.png',
+  './bg-bottom.webp'
 ];
 
 self.addEventListener('install', (event) => {
