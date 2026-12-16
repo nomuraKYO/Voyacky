@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voyacky</title>
+<meta name="theme-color" content="#0872d8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Voyacky">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* Voyacky: 2005年ごろのフルティガーエアロ。空、泡、草の丘、ガラスのカード、光沢ボタン。 */
+:root {
+  --ink: #0b2a4a;
+  --ink-soft: #3b5f82;
+  --deep: #0a5cb8;
+  --sky-top: #0872d8;
+  --sky-mid: #33b4ee;
+  --sky-low: #c4f0ff;
+  --danger: #c0392b;
+  --font: "Segoe UI", "Lucida Grande", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: #33b4ee; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input, textarea { font-family: inherit; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* 背景（空・泡・草） */
+#sky {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 80%, #dff8ff 100%);
+}
+#sky::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 20% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%);
+}
+.b {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.04), rgba(255,255,255,.28));
+  border: 1.5px solid rgba(255,255,255,.75);
+}
+.b::after {
+  content: ""; position: absolute; left: 22%; top: 12%; width: 42%; height: 26%; border-radius: 50%;
+  background: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,0));
+}
+.grass { position: absolute; left: 0; bottom: 0; width: 100%; height: 17vh; }
+
+.wrap { max-width: 640px; margin: 0 auto; }
+
+/* ヘッダー */
+.top { display: flex; align-items: center; gap: 10px; padding-top: 12px; }
+.brand { flex: 1; min-width: 0; }
+h1 {
+  margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; color: #fff; letter-spacing: .01em;
+  text-shadow: 0 2px 3px rgba(10,92,184,.85), 0 0 12px rgba(255,255,255,.45);
+}
+.stats { margin: 0; font-size: 12px; font-weight: 500; color: rgba(255,255,255,.96); text-shadow: 0 1px 2px rgba(10,92,184,.8); }
+.tools { display: flex; gap: 8px; }
+
+/* 光る球 */
+.orb {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: 42px; height: 42px; padding: 0; border-radius: 50%; cursor: pointer; color: #fff;
+  border: 1.5px solid rgba(255,255,255,.92);
+  background:
+    radial-gradient(circle at 50% 115%, rgba(124,240,176,.95), rgba(124,240,176,0) 62%),
+    linear-gradient(#6fd6ff, #0a6fd6);
+  box-shadow: 0 3px 7px rgba(8,114,216,.5);
+}
+.orb::before {
+  content: ""; position: absolute; top: 3px; left: 14%; right: 14%; height: 46%; border-radius: 50%;
+  background: linear-gradient(rgba(255,255,255,.92), rgba(255,255,255,.08)); pointer-events: none;
+}
+.orb svg { position: relative; width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.orb[aria-expanded="true"] { outline: 3px solid #fff; outline-offset: 0; }
+.orb.logo { width: 46px; height: 46px; cursor: default; }
+.orb.logo svg { width: 22px; height: 22px; }
+
+/* ガラス */
+.glass {
+  background: linear-gradient(rgba(255,255,255,.68), rgba(255,255,255,.28));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  border: 1.2px solid rgba(255,255,255,.9);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 6px 16px rgba(0,61,122,.22);
+  padding: 12px 14px;
+}
+.panel { margin-top: 12px; }
+.panel h2 { margin: 0 0 4px; font-size: 16px; }
+.panel p { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-soft); }
+.warn { margin-top: 12px; color: var(--danger); font-size: 13.5px; }
+
+input[type="search"] {
+  width: 100%; min-height: 36px; border: 0; background: transparent; color: var(--ink);
+  font-size: 16px; outline: none;
+}
+
+/* 光沢ボタン */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 0 22px; border-radius: 999px; cursor: pointer; overflow: hidden;
+  color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.3);
+  border: 1.2px solid rgba(255,255,255,.88);
+  background: linear-gradient(#62e074, #1fa84a);
+  box-shadow: 0 3px 7px rgba(0,61,122,.3);
+}
+.btn::before {
+  content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 44%; border-radius: 999px;
+  background: linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.05)); pointer-events: none;
+}
+.btn.blue { background: linear-gradient(#5bc3f5, #0a68cc); }
+.btn.small { min-height: 36px; padding: 0 16px; font-size: 15px; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .5; cursor: default; transform: none; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 10px; }
+#bk-msg { margin: 10px 0 0; min-height: 1.4em; font-size: 13.5px; color: var(--ink-soft); }
+#bk-text {
+  width: 100%; min-height: 8rem; margin-top: 8px; padding: 8px; border: 1px solid rgba(10,92,184,.3);
+  border-radius: 10px; background: rgba(255,255,255,.7); color: var(--ink); font-family: var(--mono); font-size: 12px;
+}
+
+/* 投稿欄 */
+.composer { margin-top: 12px; }
+.composer:focus-within { border-color: #fff; box-shadow: inset 0 1px 0 #fff, 0 0 0 3px rgba(255,255,255,.55), 0 6px 16px rgba(0,61,122,.22); }
+.composer textarea {
+  display: block; width: 100%; min-height: 3.6em; border: 0; outline: none; resize: none;
+  background: transparent; color: var(--ink); font-size: 16px; line-height: 1.7;
+}
+.composer textarea::placeholder { color: rgba(59,95,130,.7); }
+.comp-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.counter { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.counter.over { color: var(--danger); }
+
+/* タイムライン */
+.filterbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 14px; padding: 6px 8px 6px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 500;
+}
+.otd { margin-top: 14px; font-size: 14px; }
+.otd h2 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; color: var(--deep); }
+.otd p { margin: 4px 0; overflow-wrap: anywhere; }
+.day { margin-top: 20px; }
+.pill {
+  position: relative; display: inline-block; overflow: hidden; margin: 0 0 8px; padding: 2px 16px;
+  border-radius: 999px; color: #fff; font-size: 14px; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.3);
+  border: 1.2px solid rgba(255,255,255,.88);
+  background: linear-gradient(#5bc3f5, #0a68cc);
+  box-shadow: 0 3px 7px rgba(0,61,122,.3);
+}
+.pill::before {
+  content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 44%; border-radius: 999px;
+  background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,.05)); pointer-events: none;
+}
+.pill span { position: relative; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.entry .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+.meta { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 12.5px; color: var(--ink-soft); }
+.acts { margin-left: auto; display: flex; gap: 2px; }
+.link {
+  min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--ink-soft);
+  font-size: 13.5px; cursor: pointer;
+}
+.link.danger { color: var(--danger); font-weight: 700; }
+.filterbar .link { color: var(--deep); font-weight: 700; }
+.tag { padding: 0; border: 0; background: transparent; color: var(--deep); font: inherit; font-weight: 600; cursor: pointer; }
+.tag.static { cursor: default; }
+.edit {
+  display: block; width: 100%; padding: 8px 10px; border: 1px solid rgba(10,92,184,.3); border-radius: 12px; resize: none;
+  background: rgba(255,255,255,.75); color: var(--ink); font-size: 16px; line-height: 1.7;
+}
+.empty { margin-top: 26px; }
+.empty-lead { margin: 0; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(10,92,184,.85); }
+.empty-sub { margin: 4px 0 14px; font-size: 14px; color: #fff; text-shadow: 0 1px 2px rgba(10,92,184,.85); }
+.sample { opacity: .8; }
+.none { margin-top: 24px; color: #fff; font-weight: 500; text-shadow: 0 1px 2px rgba(10,92,184,.85); }
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true">
+  <div class="b" style="left:6%;top:9%;width:84px;height:84px"></div>
+  <div class="b" style="left:84%;top:14%;width:56px;height:56px"></div>
+  <div class="b" style="left:68%;top:38%;width:112px;height:112px"></div>
+  <div class="b" style="left:10%;top:52%;width:66px;height:66px"></div>
+  <div class="b" style="left:88%;top:68%;width:74px;height:74px"></div>
+  <div class="b" style="left:34%;top:26%;width:32px;height:32px"></div>
+  <div class="b" style="left:56%;top:6%;width:26px;height:26px"></div>
+  <svg class="grass" viewBox="0 0 100 40" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8ee04a"/>
+        <stop offset="1" stop-color="#2fa33a"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 14 C30 -4 70 24 100 10 L100 40 L0 40 Z" fill="url(#gg)"/>
+  </svg>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <span class="orb logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
+    </span>
+    <div class="brand">
+      <h1>Voyacky</h1>
+      <p id="stats" class="stats"></p>
+    </div>
+    <div class="tools">
+      <button class="orb" id="btn-search" type="button" aria-label="検索" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      </button>
+      <button class="orb" id="btn-backup" type="button" aria-label="バックアップ" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 11 12 15.5 16.5 11"/><path d="M5 19.5h14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section id="tip" class="glass panel" hidden>
+    <h2>ホーム画面に追加してお使いください</h2>
+    <p>Safariの共有ボタンから「ホーム画面に追加」を選びます。追加したアイコンから開いたときの投稿は、Safariで開いたときとは別に保存されます。</p>
+    <button class="btn blue small" id="tip-close" type="button">わかりました</button>
+  </section>
+
+  <div id="warn" class="glass warn" hidden>この画面では端末に保存できません。閉じると投稿が消えるので、バックアップの書き出しを使ってください。</div>
+
+  <section id="search-panel" class="glass panel" hidden>
+    <label class="sr" for="q">投稿を検索</label>
+    <input id="q" type="search" placeholder="投稿を検索" autocomplete="off">
+  </section>
+
+  <section id="backup-panel" class="glass panel" hidden>
+    <h2>バックアップ</h2>
+    <p>投稿はこの端末の中にだけ保存され、通信は一切しません。機種変更やアプリの削除に備えて、ときどき書き出しておくと安心です。</p>
+    <div class="btnrow">
+      <button class="btn" id="btn-export" type="button">書き出す</button>
+      <label class="btn blue" for="imp">読み込む</label>
+      <input id="imp" class="sr" type="file" accept="application/json,.json">
+      <button class="btn blue" id="btn-copy" type="button">コピー</button>
+    </div>
+    <p id="bk-msg" role="status"></p>
+    <textarea id="bk-text" readonly hidden aria-label="書き出したデータ"></textarea>
+  </section>
+
+  <form id="composer-form" class="glass composer">
+    <label class="sr" for="composer">いまの出来事</label>
+    <textarea id="composer" rows="2" placeholder="今日はどうだった？ #タグ もつけられます"></textarea>
+    <div class="comp-row">
+      <span id="counter" class="counter"></span>
+      <button id="post" class="btn" type="submit" disabled>投稿</button>
+    </div>
+  </form>
+
+  <div id="filters"></div>
+  <div id="otd"></div>
+  <main id="timeline"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'voyacky:v1', LIMIT = 1000;
+  var $ = function (id) { return document.getElementById(id); };
+  var entries = [], storageOk = true;
+  var filter = { tag: null, q: '' };
+  var editingId = null, confirmId = null, confirmTimer = 0;
+
+  /* ---------- 保存 ---------- */
+  function isValid(e) { return e && typeof e.id === 'string' && typeof e.text === 'string' && Number.isFinite(e.createdAt); }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var a = JSON.parse(raw); if (Array.isArray(a)) entries = a.filter(isValid); }
+    } catch (e) { storageOk = false; }
+  }
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(entries)); storageOk = true; } catch (e) { storageOk = false; }
+    $('warn').hidden = storageOk;
+  }
+  function newId() {
+    try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  /* ---------- 小道具 ---------- */
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      var v = attrs[k];
+      if (k === 'class') el.className = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else if (v !== false && v != null) el.setAttribute(k, v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (Array.isArray(c)) c.forEach(function (x) { if (x != null) el.append(x); });
+      else if (c != null) el.append(c);
+    }
+    return el;
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  var wkFmt = new Intl.DateTimeFormat('ja-JP', { weekday: 'short' });
+  function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function timeStr(t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function grow(t) { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 'px'; }
+  function len(s) { return Array.from(s).length; }
+
+  var TAG = /#[\p{L}\p{N}\p{M}_]+/gu;
+  function tagsOf(s) { return (s.match(TAG) || []).map(function (t) { return t.toLowerCase(); }); }
+  function setTag(t) { filter.tag = t.toLowerCase(); render(); window.scrollTo({ top: 0 }); }
+  function clearFilter() { filter = { tag: null, q: '' }; $('q').value = ''; render(); }
+  function richText(text) {
+    var out = [], last = 0;
+    Array.from(text.matchAll(TAG)).forEach(function (m) {
+      if (m.index > last) out.push(text.slice(last, m.index));
+      out.push(h('button', { class: 'tag', type: 'button', onclick: function () { setTag(m[0]); } }, m[0]));
+      last = m.index + m[0].length;
+    });
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }
+
+  /* ---------- 表示 ---------- */
+  function visible() {
+    var q = filter.q.trim().toLowerCase();
+    return entries.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).filter(function (e) {
+      return (!filter.tag || tagsOf(e.text).indexOf(filter.tag) >= 0) && (!q || e.text.toLowerCase().indexOf(q) >= 0);
+    });
+  }
+  function renderStats() {
+    var days = new Set(entries.map(function (e) { return dayKey(e.createdAt); })).size;
+    $('stats').textContent = entries.length ? entries.length + '件の投稿・' + days + '日分' : '最初の1件を書いてみましょう';
+  }
+  function renderFilters(list) {
+    var box = $('filters'); box.replaceChildren();
+    var q = filter.q.trim();
+    if (!filter.tag && !q) return;
+    var parts = [];
+    if (filter.tag) parts.push(filter.tag);
+    if (q) parts.push('「' + q + '」');
+    box.append(h('div', { class: 'glass filterbar' },
+      h('span', null, parts.join(' ') + ' で絞り込み・' + list.length + '件'),
+      h('button', { class: 'link', type: 'button', onclick: clearFilter }, '解除')));
+  }
+  function renderOtd() {
+    var box = $('otd'); box.replaceChildren();
+    if (filter.tag || filter.q.trim()) return;
+    var now = new Date();
+    var hits = entries.filter(function (e) {
+      var d = new Date(e.createdAt);
+      return d.getMonth() === now.getMonth() && d.getDate() === now.getDate() && d.getFullYear() < now.getFullYear();
+    }).sort(function (a, b) { return b.createdAt - a.createdAt; }).slice(0, 2);
+    if (!hits.length) return;
+    box.append(h('section', { class: 'glass otd' },
+      h('h2', null, '過去の今日'),
+      hits.map(function (e) {
+        return h('p', null, h('span', { style: 'font-family:var(--mono);color:var(--ink-soft)' }, new Date(e.createdAt).getFullYear() + '年'), ' ',
+          e.text.length > 80 ? e.text.slice(0, 80) + '…' : e.text);
+      })));
+  }
+  function emptyState() {
+    return h('div', { class: 'empty' },
+      h('p', { class: 'empty-lead' }, 'まだ投稿がありません。'),
+      h('p', { class: 'empty-sub' }, '上の欄に、今日のことをひとこと書いてみましょう。投稿はこんな形で並びます。'),
+      h('article', { class: 'glass entry sample', 'aria-label': '表示例' },
+        h('p', { class: 'text' }, '朝のパンを焼きすぎた。でも夕方の散歩で空がきれいだった。 ', h('span', { class: 'tag static' }, '#散歩')),
+        h('div', { class: 'meta' }, h('span', { style: 'font-family:var(--mono)' }, '18:42'), h('span', null, '表示例（保存されません）'))));
+  }
+  function askDelete(id) {
+    clearTimeout(confirmTimer);
+    if (confirmId === id) {
+      entries = entries.filter(function (x) { return x.id !== id; });
+      confirmId = null; persist(); render(); return;
+    }
+    confirmId = id;
+    confirmTimer = setTimeout(function () { confirmId = null; render(); }, 3500);
+    render();
+  }
+  function startEdit(id) {
+    editingId = id; confirmId = null; render();
+    var t = $('edit-' + id);
+    if (t) { grow(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  }
+  function editCard(e) {
+    var ta = h('textarea', { class: 'edit', id: 'edit-' + e.id, rows: 3, 'aria-label': '投稿を編集' });
+    ta.value = e.text;
+    var cnt = h('span', { class: 'counter' });
+    var sv = h('button', { class: 'btn small', type: 'button' }, '保存');
+    function upd() {
+      var n = len(ta.value);
+      cnt.textContent = 'あと ' + (LIMIT - n);
+      cnt.classList.toggle('over', n > LIMIT);
+      sv.disabled = !ta.value.trim() || n > LIMIT;
+      grow(ta);
+    }
+    ta.addEventListener('input', upd);
+    sv.addEventListener('click', function () {
+      var t = ta.value.trim();
+      if (!t) return;
+      if (t !== e.text) { e.text = t; e.editedAt = Date.now(); }
+      editingId = null; persist(); render();
+    });
+    var cancel = h('button', { class: 'link', type: 'button', onclick: function () { editingId = null; render(); } }, 'キャンセル');
+    upd();
+    return h('article', { class: 'glass entry' }, ta,
+      h('div', { class: 'meta' }, cnt, h('span', { class: 'acts' }, cancel, sv)));
+  }
+  function entryCard(e) {
+    if (editingId === e.id) return editCard(e);
+    var confirming = confirmId === e.id;
+    var acts = editingId === null ? h('span', { class: 'acts' },
+      h('button', { class: 'link', type: 'button', onclick: function () { startEdit(e.id); } }, '編集'),
+      h('button', { class: 'link' + (confirming ? ' danger' : ''), type: 'button', onclick: function () { askDelete(e.id); } },
+        confirming ? '本当に削除' : '削除')) : null;
+    return h('article', { class: 'glass entry' },
+      h('p', { class: 'text' }, richText(e.text)),
+      h('div', { class: 'meta' },
+        h('time', { style: 'font-family:var(--mono)', datetime: new Date(e.createdAt).toISOString() }, timeStr(e.createdAt)),
+        e.editedAt ? h('span', null, '編集済み') : null,
+        acts));
+  }
+  function render() {
+    var list = visible();
+    renderStats(); renderFilters(list); renderOtd();
+    var box = $('timeline'); box.replaceChildren();
+    if (!entries.length) { box.append(emptyState()); return; }
+    if (!list.length) { box.append(h('p', { class: 'none' }, '該当する投稿はありません。')); return; }
+    var thisYear = new Date().getFullYear(), key = '', stack = null;
+    list.forEach(function (e) {
+      var k = dayKey(e.createdAt);
+      if (k !== key) {
+        key = k;
+        var d = new Date(e.createdAt);
+        var label = (d.getFullYear() !== thisYear ? d.getFullYear() + '年' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + wkFmt.format(d) + '）';
+        stack = h('div', { class: 'stack' });
+        box.append(h('section', { class: 'day' }, h('h3', { class: 'pill' }, h('span', null, label)), stack));
+      }
+      stack.append(entryCard(e));
+    });
+  }
+
+  /* ---------- 投稿欄 ---------- */
+  var ta = $('composer');
+  function updComposer() {
+    var n = len(ta.value);
+    $('counter').textContent = 'あと ' + (LIMIT - n);
+    $('counter').classList.toggle('over', n > LIMIT);
+    $('post').disabled = !ta.value.trim() || n > LIMIT;
+    grow(ta);
+  }
+  ta.addEventListener('input', updComposer);
+  ta.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
+      ev.preventDefault();
+      if (!$('post').disabled) $('composer-form').requestSubmit();
+    }
+  });
+  $('composer-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var t = ta.value.trim();
+    if (!t || len(ta.value) > LIMIT) return;
+    entries.push({ id: newId(), text: t, createdAt: Date.now() });
+    filter = { tag: null, q: '' }; $('q').value = '';
+    persist(); ta.value = ''; updComposer(); render();
+    ta.blur();
+  });
+
+  /* ---------- パネル ---------- */
+  function togglePanel(btn, panel) {
+    var open = panel.hidden;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    return open;
+  }
+  $('btn-search').addEventListener('click', function () {
+    if (togglePanel($('btn-search'), $('search-panel'))) $('q').focus();
+  });
+  $('btn-backup').addEventListener('click', function () { togglePanel($('btn-backup'), $('backup-panel')); });
+  $('q').addEventListener('input', function () { filter.q = $('q').value; render(); });
+
+  /* ---------- バックアップ ---------- */
+  function msg(t) { $('bk-msg').textContent = t; }
+  function payload() {
+    return JSON.stringify({
+      app: 'voyacky', version: 1, exportedAt: new Date().toISOString(),
+      entries: entries.slice().sort(function (a, b) { return a.createdAt - b.createdAt; })
+    }, null, 2);
+  }
+  function showText(data) {
+    var box = $('bk-text'); box.hidden = false; box.value = data; box.focus(); box.select();
+  }
+  async function exportData() {
+    if (!entries.length) { msg('書き出す投稿がまだありません。'); return; }
+    var data = payload();
+    var name = 'voyacky-' + dayKey(Date.now()) + '.json';
+    var file = null;
+    try { file = new File([data], name, { type: 'application/json' }); } catch (e) {}
+    try {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Voyacky バックアップ' });
+        msg('書き出しました。共有画面で「ファイルに保存」を選ぶと残せます。');
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') { msg('キャンセルしました。'); return; }
+    }
+    try {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      a.download = name;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      msg('書き出しました。ダウンロードを確認してください。');
+    } catch (e) {
+      showText(data);
+      msg('下の文字列をコピーして保管してください。');
+    }
+  }
+  async function copyData() {
+    if (!entries.length) { msg('書き出す投稿がまだありません。'); return; }
+    var data = payload();
+    try {
+      await navigator.clipboard.writeText(data);
+      msg('JSONをコピーしました。メモなどに貼り付けて保管してください。');
+    } catch (e) {
+      showText(data);
+      msg('下の文字列をコピーして保管してください。');
+    }
+  }
+  $('btn-export').addEventListener('click', exportData);
+  $('btn-copy').addEventListener('click', copyData);
+  $('imp').addEventListener('change', async function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    try {
+      var j = JSON.parse(await f.text());
+      var arr = Array.isArray(j) ? j : (j && j.entries);
+      if (!Array.isArray(arr)) throw new Error('format');
+      var ids = new Set(entries.map(function (e) { return e.id; }));
+      var keys = new Set(entries.map(function (e) { return e.createdAt + '|' + e.text; }));
+      var n = 0;
+      arr.forEach(function (e) {
+        if (!isValid(e)) return;
+        var text = e.text.trim();
+        if (!text || ids.has(e.id) || keys.has(e.createdAt + '|' + text)) return;
+        var item = { id: e.id, text: text, createdAt: e.createdAt };
+        if (Number.isFinite(e.editedAt)) item.editedAt = e.editedAt;
+        entries.push(item); ids.add(e.id); keys.add(e.createdAt + '|' + text); n++;
+      });
+      persist(); render(); msg(n + '件を追加しました。');
+    } catch (err) {
+      msg('読み込めませんでした。書き出したJSONファイルを選んでください。');
+    }
+  });
+
+  /* ---------- 起動 ---------- */
+  var standalone = (window.navigator.standalone === true) ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var tipDone = false;
+  try { tipDone = localStorage.getItem('voyacky:tip') === '1'; } catch (e) {}
+  if (!standalone && !tipDone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('tip').hidden = false;
+  $('tip-close').addEventListener('click', function () {
+    $('tip').hidden = true;
+    try { localStorage.setItem('voyacky:tip', '1'); } catch (e) {}
+  });
+
+  load();
+  $('warn').hidden = storageOk;
+  updComposer();
+  render();
+
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
